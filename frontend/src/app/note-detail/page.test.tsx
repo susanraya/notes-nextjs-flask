@@ -95,4 +95,45 @@ describe("Note screen", () => {
       "Existing content\nwith a line break",
     );
   });
+
+  it("[AC-004] saves the changed text of an existing note and shows it again on reopen", () => {
+    const id = crypto.randomUUID();
+    saveNote(id, "Original text");
+    setActiveNoteId(id);
+
+    const { unmount } = render(<Page />);
+    const box = screen.getByTestId("note-content-input");
+    fireEvent.change(box, { target: { value: "Updated text" } });
+
+    expect(listNotes().find((n) => n.id === id)?.content).toBe("Updated text");
+    unmount();
+
+    setActiveNoteId(id);
+    render(<Page />);
+    expect(screen.getByTestId("note-content-input")).toHaveValue("Updated text");
+  });
+
+  it("[AC-005] updates the most-recently-edited time shown when a note's text is changed", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T10:00:00.000Z"));
+
+    const id = crypto.randomUUID();
+    saveNote(id, "Original text");
+    setActiveNoteId(id);
+
+    render(<Page />);
+    const before = screen.getByTestId("note-save-status").textContent;
+
+    vi.setSystemTime(new Date("2024-01-02T12:30:00.000Z"));
+    const box = screen.getByTestId("note-content-input");
+    fireEvent.change(box, { target: { value: "Updated text" } });
+
+    const after = screen.getByTestId("note-save-status").textContent;
+    expect(after).not.toBe(before);
+
+    const storedEditedAt = listNotes().find((n) => n.id === id)?.editedAt;
+    expect(storedEditedAt).toBe("2024-01-02T12:30:00.000Z");
+
+    vi.useRealTimers();
+  });
 });
