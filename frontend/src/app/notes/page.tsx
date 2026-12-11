@@ -11,75 +11,14 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import { DataForm } from "@/blocks";
+import { listNotes, saveNote, createDraftId, setActiveNoteId } from "@/lib/notes";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Input, Label, Empty } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { Plus, Search, X, AlertCircle, CheckCircle } = Icons;
 
-const NOW = new Date("2026-12-11T10:24:00");
+const { Plus, Search, X, AlertCircle, CheckCircle } = Icons;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const SEED_NOTES = [
-  {
-    id: "n-241",
-    content:
-      "Kimchi fried rice\nDay-old rice only, 2 tbsp of the kimchi juice, sesame oil goes in last off the heat.",
-    created_at: "2026-12-09T20:02:00",
-    edited_at: "2026-12-11T09:12:00",
-  },
-  {
-    id: "n-240",
-    content:
-      "Ask the letting agent two things: when the boiler service is actually booked, and whether the shed stays with the flat.",
-    created_at: "2026-12-11T08:03:00",
-    edited_at: "2026-12-11T08:03:00",
-  },
-  {
-    id: "n-239",
-    content:
-      "Rina's birthday is Saturday the 20th. She said no gifts.\nIgnore that. The green enamel pan from the stall on Dale Street.",
-    created_at: "2026-12-10T21:38:00",
-    edited_at: "2026-12-10T21:40:00",
-  },
-  {
-    id: "n-238",
-    content:
-      "5k Tuesday 27:41. Thursday 26:58, left calf tight on the climb back up Oak Road. Walk the first ten minutes next time.",
-    created_at: "2026-12-10T07:15:00",
-    edited_at: "2026-12-10T07:15:00",
-  },
-  {
-    id: "n-237",
-    content:
-      "Library list: the Hilary Mantel essays, the Tokarczuk one Dan kept talking about, Bluets, anything by Annie Ernaux.",
-    created_at: "2026-12-08T19:02:00",
-    edited_at: "2026-12-08T19:02:00",
-  },
-  {
-    id: "n-236",
-    content:
-      "Desk is 142 x 68, fits under the window. Needs 90cm clear behind for the cable tray, so the radiator shelf has to come off.",
-    created_at: "2026-12-07T15:19:00",
-    edited_at: "2026-12-07T15:26:00",
-  },
-  {
-    id: "n-235",
-    content:
-      "Mum on the phone: knee appointment moved to 7 Jan, Tomas is back in Lisbon in March, and she wants the kimchi recipe written down.",
-    created_at: "2026-12-05T18:11:00",
-    edited_at: "2026-12-05T18:11:00",
-  },
-  {
-    id: "n-234",
-    content:
-      "Things to stop doing in meetings: filling the silence, answering the question I wish they had asked, apologising before I start.",
-    created_at: "2026-11-29T11:44:00",
-    edited_at: "2026-11-29T11:48:00",
-  },
-];
 
 function pad(n) {
   return String(n).padStart(2, "0");
@@ -91,11 +30,12 @@ function clockOf(d) {
 
 function when(iso) {
   const d = new Date(iso);
-  const mins = (NOW - d) / 60000;
+  const now = new Date();
+  const mins = (now - d) / 60000;
   if (mins < 1) return "just now";
   if (mins < 60) return Math.round(mins) + " min ago";
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const today = new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.round((today - day) / 86400000);
   if (days <= 0) return "Today " + clockOf(d);
   if (days === 1) return "Yesterday " + clockOf(d);
@@ -116,21 +56,19 @@ export default function Screen() {
   const line = brand.neutralColor + "33";
   const tint = brand.neutralColor + "14";
 
-  const [notes, setNotes] = React.useState(SEED_NOTES);
+  const [notes, setNotes] = React.useState([]);
   const [query, setQuery] = React.useState("");
   const [composerOpen, setComposerOpen] = React.useState(false);
   const [composerKey, setComposerKey] = React.useState(0);
   const [justAdded, setJustAdded] = React.useState(null);
   const [saved, setSaved] = React.useState(null);
-  const [listState, setListState] = React.useState("ready");
-  const [readAt, setReadAt] = React.useState("10:24");
-  const timer = React.useRef(null);
 
-  React.useEffect(() => () => clearTimeout(timer.current), []);
+  React.useEffect(() => {
+    setNotes(listNotes());
+  }, []);
 
-  const sorted = [...notes].sort((a, b) => (a.edited_at < b.edited_at ? 1 : -1));
   const q = query.trim().toLowerCase();
-  const visible = q ? sorted.filter((n) => n.content.toLowerCase().includes(q)) : sorted;
+  const visible = q ? notes.filter((n) => n.content.toLowerCase().includes(q)) : notes;
 
   function mark(text) {
     if (!q) return text;
@@ -152,7 +90,7 @@ export default function Screen() {
           style={{ backgroundColor: brand.accentColor, color: brand.backgroundColor }}
         >
           {text.slice(at, at + q.length)}
-        </mark>
+        </mark>,
       );
       i = at + q.length;
     }
@@ -160,25 +98,23 @@ export default function Screen() {
   }
 
   function createNote(values) {
-    const content = String(values && values.content ? values.content : "").trim();
-    if (!content) return;
-    const now = new Date().toISOString();
-    const id = "n-" + (242 + notes.length - SEED_NOTES.length);
-    setNotes([{ id, content, created_at: now, edited_at: now }, ...notes]);
-    setJustAdded(id);
-    setSaved(splitNote(content).head);
+    // AC-001: no title, tag or folder is required or collected, just the text.
+    // AC-003: a blank submission is never added to the list.
+    const content = String(values && values.content ? values.content : "");
+    const id = createDraftId();
+    const note = saveNote(id, content);
+    if (!note) return;
+    setNotes(listNotes());
+    setJustAdded(note.id);
+    setSaved(splitNote(note.content).head);
     setQuery("");
     setComposerOpen(false);
     setComposerKey(composerKey + 1);
   }
 
-  function reread() {
-    setListState("loading");
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      setListState("ready");
-      setReadAt(clockOf(new Date()));
-    }, 600);
+  function openNote(id) {
+    setActiveNoteId(id);
+    navigate("note-detail");
   }
 
   const btnFocus = {
@@ -188,7 +124,11 @@ export default function Screen() {
   return (
     <div
       className="mx-auto w-full max-w-[640px] px-5 py-5"
-      style={{ backgroundColor: brand.backgroundColor, color: brand.accentColor, fontFamily: brand.fontBody }}
+      style={{
+        backgroundColor: brand.backgroundColor,
+        color: brand.accentColor,
+        fontFamily: brand.fontBody,
+      }}
     >
       <style>{`
         @keyframes nimIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -198,7 +138,10 @@ export default function Screen() {
 
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight" style={{ fontFamily: brand.fontHeading }}>
+          <h1
+            className="text-[20px] font-semibold tracking-tight"
+            style={{ fontFamily: brand.fontHeading }}
+          >
             Notes
           </h1>
           <p className="mt-1 text-[14px]" style={{ color: brand.neutralColor }}>
@@ -206,6 +149,7 @@ export default function Screen() {
           </p>
         </div>
         <Button
+          data-testid="new-note-btn"
           onClick={() => {
             setComposerOpen(true);
             setSaved(null);
@@ -234,7 +178,12 @@ export default function Screen() {
                 setComposerKey(composerKey + 1);
               }}
               className="min-h-[44px] rounded-[12px] border px-5 text-[14px] transition-colors duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{ backgroundColor: brand.backgroundColor, color: brand.accentColor, borderColor: line, ...btnFocus }}
+              style={{
+                backgroundColor: brand.backgroundColor,
+                color: brand.accentColor,
+                borderColor: line,
+                ...btnFocus,
+              }}
             >
               Discard
             </Button>
@@ -263,13 +212,15 @@ export default function Screen() {
       {saved && (
         <div
           role="status"
+          data-testid="note-saved-banner"
           className="nim-in mt-5 flex items-start justify-between gap-2 rounded-[12px] border p-2.5"
           style={{ borderColor: line, backgroundColor: tint }}
         >
           <p className="flex items-start gap-2 text-[14px]">
             <CheckCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
             <span>
-              Saved. “{saved.length > 44 ? saved.slice(0, 44) + "..." : saved}” is at the top of the list.
+              Saved. “{saved.length > 44 ? saved.slice(0, 44) + "..." : saved}” is at the top of the
+              list.
             </span>
           </p>
           <button
@@ -285,7 +236,11 @@ export default function Screen() {
       )}
 
       <div className="mt-5">
-        <Label htmlFor="note-search" className="mb-1.5 block text-[12px] font-medium" style={{ color: brand.neutralColor }}>
+        <Label
+          htmlFor="note-search"
+          className="mb-1.5 block text-[12px] font-medium"
+          style={{ color: brand.neutralColor }}
+        >
           Search every note
         </Label>
         <div className="relative">
@@ -297,15 +252,21 @@ export default function Screen() {
           />
           <Input
             id="note-search"
+            data-testid="note-search-input"
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") setQuery("");
             }}
-            placeholder="kimchi, boiler, Rina"
+            placeholder="Search your notes"
             className="h-11 w-full rounded-[12px] border pl-9 pr-11 text-[16px] transition-colors duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ borderColor: line, color: brand.accentColor, backgroundColor: brand.backgroundColor, ...btnFocus }}
+            style={{
+              borderColor: line,
+              color: brand.accentColor,
+              backgroundColor: brand.backgroundColor,
+              ...btnFocus,
+            }}
           />
           {query && (
             <button
@@ -324,9 +285,7 @@ export default function Screen() {
           className="mt-1.5 text-[12px] [font-variant-numeric:tabular-nums]"
           style={{ color: brand.neutralColor }}
         >
-          {listState === "loading"
-            ? "Reading this browser..."
-            : q
+          {q
             ? visible.length + " of " + notes.length + " notes contain “" + query.trim() + "”"
             : notes.length + " notes, newest change first"}
         </p>
@@ -335,65 +294,36 @@ export default function Screen() {
       <section className="mt-5" aria-label="Your notes">
         <h2 className="sr-only">Note list</h2>
 
-        {listState === "error" && (
-          <div className="rounded-[12px] border p-5" style={{ borderColor: line }}>
-            <p className="flex items-center gap-2 text-[16px] font-medium">
-              <AlertCircle size={16} aria-hidden="true" />
-              This browser would not open the notes store
-            </p>
-            <p className="mt-2 text-[14px]" style={{ color: brand.neutralColor }}>
-              Private windows and blocked site data stop the app reading what is on this device. Nothing was
-              written over, so try reading it again.
-            </p>
-            <Button
-              onClick={reread}
-              className="mt-5 min-h-[44px] rounded-[12px] px-5 text-[14px] font-medium transition-colors duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{ backgroundColor: brand.primaryColor, color: brand.backgroundColor, ...btnFocus }}
-            >
-              Read this device again
-            </Button>
-          </div>
-        )}
-
-        {listState === "loading" && (
-          <div className="rounded-[12px] border" style={{ borderColor: line }} aria-busy="true">
-            <span className="sr-only">Opening your notes</span>
-            {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="flex items-start justify-between gap-5 border-t px-5 py-2.5 first:border-t-0"
-                style={{ borderColor: line }}
-              >
-                <div className="w-full space-y-1.5">
-                  <div className="h-4 rounded-full" style={{ backgroundColor: tint, width: i % 2 ? "58%" : "76%" }} />
-                  <div className="h-3 rounded-full" style={{ backgroundColor: tint, width: i % 2 ? "40%" : "32%" }} />
-                </div>
-                <div className="h-3 w-16 shrink-0 rounded-full" style={{ backgroundColor: tint }} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {listState === "ready" && visible.length > 0 && (
-          <ul className="overflow-hidden rounded-[12px] border" style={{ borderColor: line }}>
+        {visible.length > 0 && (
+          <ul
+            data-testid="notes-list"
+            className="overflow-hidden rounded-[12px] border"
+            style={{ borderColor: line }}
+          >
             {visible.map((note) => {
               const parts = splitNote(note.content);
               return (
                 <li
                   key={note.id}
+                  data-testid="note-list-item"
                   className={"border-t first:border-t-0 " + (note.id === justAdded ? "nim-in" : "")}
                   style={{ borderColor: line }}
                 >
                   <button
                     type="button"
-                    onClick={() => navigate("note-detail")}
+                    onClick={() => openNote(note.id)}
                     className="flex w-full items-start justify-between gap-5 px-5 py-2.5 text-left transition-colors duration-100 ease-[cubic-bezier(0.4,0,0.2,1)] hover:bg-[color:var(--nim-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
                     style={{ "--nim-hover": tint, ...btnFocus }}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[16px] leading-6">{mark(parts.head)}</span>
+                      <span className="block truncate text-[16px] leading-6">
+                        {mark(parts.head)}
+                      </span>
                       {parts.rest && (
-                        <span className="mt-1 block truncate text-[14px] leading-5" style={{ color: brand.neutralColor }}>
+                        <span
+                          className="mt-1 block truncate text-[14px] leading-5"
+                          style={{ color: brand.neutralColor }}
+                        >
                           {mark(parts.rest)}
                         </span>
                       )}
@@ -402,7 +332,7 @@ export default function Screen() {
                       className="shrink-0 whitespace-nowrap pt-1 text-[12px] [font-variant-numeric:tabular-nums]"
                       style={{ color: brand.neutralColor }}
                     >
-                      {when(note.edited_at)}
+                      {when(note.editedAt)}
                     </span>
                   </button>
                 </li>
@@ -411,7 +341,7 @@ export default function Screen() {
           </ul>
         )}
 
-        {listState === "ready" && visible.length === 0 && q && (
+        {visible.length === 0 && q && (
           <div className="rounded-[12px] border p-5" style={{ borderColor: line }}>
             <Empty
               title={"Nothing written mentions “" + query.trim() + "”"}
@@ -420,7 +350,11 @@ export default function Screen() {
                 <Button
                   onClick={() => setQuery("")}
                   className="min-h-[44px] rounded-[12px] px-5 text-[14px] font-medium transition-colors duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{ backgroundColor: brand.primaryColor, color: brand.backgroundColor, ...btnFocus }}
+                  style={{
+                    backgroundColor: brand.primaryColor,
+                    color: brand.backgroundColor,
+                    ...btnFocus,
+                  }}
                 >
                   Clear the search
                 </Button>
@@ -429,8 +363,12 @@ export default function Screen() {
           </div>
         )}
 
-        {listState === "ready" && notes.length === 0 && !q && (
-          <div className="rounded-[12px] border p-5" style={{ borderColor: line }}>
+        {notes.length === 0 && !q && (
+          <div
+            data-testid="notes-empty"
+            className="rounded-[12px] border p-5"
+            style={{ borderColor: line }}
+          >
             <Empty
               title="Nothing written yet"
               description="Notes you write stay in this browser on this device. Start with the thought you are trying not to lose."
@@ -438,7 +376,11 @@ export default function Screen() {
                 <Button
                   onClick={() => setComposerOpen(true)}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] px-5 text-[14px] font-medium transition-colors duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{ backgroundColor: brand.primaryColor, color: brand.backgroundColor, ...btnFocus }}
+                  style={{
+                    backgroundColor: brand.primaryColor,
+                    color: brand.backgroundColor,
+                    ...btnFocus,
+                  }}
                 >
                   <Plus size={16} aria-hidden="true" />
                   Write the first note
@@ -450,25 +392,10 @@ export default function Screen() {
       </section>
 
       <footer className="mt-5 border-t pt-5" style={{ borderColor: line }}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="max-w-[380px] text-[12px] leading-5" style={{ color: brand.neutralColor }}>
-            Kept in this browser on this device. No account, no copy anywhere else. Clearing your browser data
-            removes these notes for good.
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="text-[12px] [font-variant-numeric:tabular-nums]" style={{ color: brand.neutralColor }}>
-              Read at {readAt}
-            </span>
-            <Button
-              onClick={reread}
-              disabled={listState === "loading"}
-              className="min-h-[44px] rounded-[12px] border px-5 text-[14px] transition-colors duration-150 ease-[cubic-bezier(0.4,0,0.2,1)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{ backgroundColor: brand.backgroundColor, color: brand.accentColor, borderColor: line, ...btnFocus }}
-            >
-              {listState === "loading" ? "Reading..." : "Read this device again"}
-            </Button>
-          </div>
-        </div>
+        <p className="max-w-[380px] text-[12px] leading-5" style={{ color: brand.neutralColor }}>
+          Kept in this browser on this device. No account, no copy anywhere else. Clearing your
+          browser data removes these notes for good.
+        </p>
       </footer>
     </div>
   );
