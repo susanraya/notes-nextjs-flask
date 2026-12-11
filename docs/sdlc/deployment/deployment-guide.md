@@ -7,7 +7,11 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| web-static-hosting | Next.js 15 static export on Amazon S3 + CloudFront | Static assets (HTML/JS/CSS) served over CDN | CDN-cached, effectively unlimited for single-user low traffic | dev |
+| api-service | Flask 3.0 API | Python 3.12 (gunicorn) on a small AWS container/instance | Single small instance; idle for this product apart from health checks | dev |
+| postgres-db | PostgreSQL 16 (Amazon RDS) | Managed PostgreSQL 16 | Smallest instance; provisioned but idle (no tables used) | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +19,12 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_web_static_hosting["web-static-hosting<br/>Next.js 15 static export on Amazon S3 + CloudFront"]
+  n_api_service["api-service<br/>Flask 3.0 API"]
+  n_postgres_db["postgres-db<br/>PostgreSQL 16 (Amazon RDS)"]
+  n_web_static_hosting -->|"HTTPS (health only)"| n_api_service
+  n_api_service -->|"TCP/5432 (idle)"| n_postgres_db
+```
 <!-- sdlc:auto:end topology -->

@@ -9,12 +9,12 @@ Built from recorded links, not written by a model: requirement key → plan item
 <!-- sdlc:auto:start matrix -->
 | Requirement | Epic | Title | Plan items | Sprint | Design | Code | Commits | Ticket | Test step | Tests | Result | AC tests | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| US-001 | EPIC-001 | Create a new plain-text note | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-002 | EPIC-001 | Edit an existing note | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-003 | EPIC-001 | Delete a note | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-004 | EPIC-002 | View notes as a single recency-ordered flat list | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-005 | EPIC-002 | Type-to-filter search across all note text | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-006 | EPIC-003 | Open the app and start writing with no login | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
-| US-007 | EPIC-003 | Notes stored locally in the browser on one device | — | — | — | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
-| US-008 | EPIC-003 | Use the app responsively across screen sizes | — | — | — | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-001 | EPIC-001 | Create a new plain-text note | US-001 | 1 | local_store, note, web | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-002 | EPIC-001 | Edit an existing note | US-002 | 1 | local_store, note, web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-003 | EPIC-001 | Delete a note | US-003 | 1 | local_store, note, web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-004 | EPIC-002 | View notes as a single recency-ordered flat list | US-004 | 1 | local_store, note, web | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-005 | EPIC-002 | Type-to-filter search across all note text | US-005 | 1 | local_store, note, web | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-006 | EPIC-003 | Open the app and start writing with no login | US-006 | 1 | web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
+| US-007 | EPIC-003 | Notes stored locally in the browser on one device | US-007 | 1 | local_store, note, web | — | — | not started | not run | 0 | No tests | 0/3 tested · 0/3 passing | — |
+| US-008 | EPIC-003 | Use the app responsively across screen sizes | US-008 | 2 | web | — | — | not started | not run | 0 | No tests | 0/2 tested · 0/2 passing | — |
 <!-- sdlc:auto:end matrix -->

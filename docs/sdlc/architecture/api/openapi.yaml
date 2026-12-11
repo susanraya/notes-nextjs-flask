@@ -2,6 +2,37 @@
 openapi: 3.1.0
 info:
   title: notes nextjs flask
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /health:
+    get:
+      summary: Liveness/readiness probe for the provisioned Flask API. Returns a simple
+        status; handles no note data.
+      description: Liveness/readiness probe for the provisioned Flask API. Returns
+        a simple status; handles no note data.
+      operationId: get_health
+      parameters: []
+      responses:
+        '200':
+          description: '200 OK { "status": "ok" }'
+components:
+  schemas:
+    note:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - content
+      - created_at
+      - edited_at
